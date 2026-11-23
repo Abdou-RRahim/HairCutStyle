@@ -1,0 +1,80 @@
+
+syntax = "proto3";
+
+package haircutstyle.availability.v1;
+
+option java_multiple_files = true;
+option java_package = "com.haircutstyle.availability.grpc";
+option java_outer_classname = "AvailabilityProto";
+
+service AvailabilityService {
+
+  // Vérifier un créneau précis.
+  rpc CheckAvailability(CheckAvailabilityRequest)
+      returns (CheckAvailabilityResponse);
+
+  // Diffuser les créneaux disponibles d'un coiffeur pour une date.
+  rpc StreamAvailableSlots(StreamAvailableSlotsRequest)
+      returns (stream AvailableSlot);
+
+  // Bloquer temporairement un créneau.
+  rpc HoldSlot(HoldSlotRequest)
+      returns (SlotOperationResponse);
+
+  // Confirmer le créneau après validation de la réservation.
+  rpc ConfirmHold(ConfirmHoldRequest)
+      returns (SlotOperationResponse);
+
+  // Libérer un créneau qui n'est plus nécessaire.
+  rpc ReleaseHold(ReleaseHoldRequest)
+      returns (SlotOperationResponse);
+}
+
+message CheckAvailabilityRequest {
+  string stylist_id = 1;
+  string start_time = 2;
+  int32 duration_minutes = 3;
+}
+
+message CheckAvailabilityResponse {
+  bool available = 1;
+  string message = 2;
+}
+
+message StreamAvailableSlotsRequest {
+  string stylist_id = 1;
+  string date = 2;
+  int32 duration_minutes = 3;
+}
+
+message AvailableSlot {
+  string stylist_id = 1;
+  string start_time = 2;
+  string end_time = 3;
+}
+
+message HoldSlotRequest {
+  string stylist_id = 1;
+  string start_time = 2;
+  int32 duration_minutes = 3;
+  string reservation_id = 4;
+}
+
+message ConfirmHoldRequest {
+  string hold_id = 1;
+  string reservation_id = 2;
+}
+
+message ReleaseHoldRequest {
+  string hold_id = 1;
+  string reservation_id = 2;
+  string reason = 3;
+}
+
+message SlotOperationResponse {
+  bool success = 1;
+  string message = 2;
+  string hold_id = 3;
+  string status = 4;
+  string expires_at = 5;
+}

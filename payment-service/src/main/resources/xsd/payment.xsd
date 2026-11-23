@@ -1,0 +1,248 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://haircutstyle.com/payment/v1"
+           targetNamespace="http://haircutstyle.com/payment/v1"
+           elementFormDefault="qualified">
+
+    <!-- ============================= -->
+    <!-- TYPES SIMPLES                 -->
+    <!-- ============================= -->
+
+    <xs:simpleType name="NonEmptyString">
+        <xs:restriction base="xs:string">
+            <xs:whiteSpace value="collapse"/>
+            <xs:minLength value="1"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="CurrencyCode">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="TND"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PaymentMethod">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="ONLINE"/>
+            <xs:enumeration value="IN_PERSON"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PaymentStatus">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="PENDING"/>
+            <xs:enumeration value="SUCCEEDED"/>
+            <xs:enumeration value="FAILED"/>
+            <xs:enumeration value="UNKNOWN"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="InPersonFallbackReason">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="ONLINE_PAYMENT_FAILED"/>
+            <xs:enumeration value="PROVIDER_UNAVAILABLE"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PaymentFaultCode">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="VALIDATION_ERROR"/>
+            <xs:enumeration value="PAYMENT_NOT_FOUND"/>
+            <xs:enumeration value="IDEMPOTENCY_CONFLICT"/>
+            <xs:enumeration value="RECEIPT_NOT_AVAILABLE"/>
+            <xs:enumeration value="PROVIDER_FAILURE"/>
+            <xs:enumeration value="PROVIDER_OUTCOME_UNKNOWN"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="TndAmount">
+        <xs:restriction base="xs:decimal">
+            <xs:totalDigits value="12"/>
+            <xs:fractionDigits value="3"/>
+            <xs:minExclusive value="0"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+
+    <!-- ============================= -->
+    <!-- INITIER UN PAIEMENT            -->
+    <!-- ============================= -->
+
+    <xs:element name="InitiatePaymentRequest">
+        <xs:complexType>
+            <xs:sequence>
+
+                <xs:element name="reservationId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="idempotencyKey"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="amount"
+                            type="tns:TndAmount"/>
+
+                <xs:element name="currency"
+                            type="tns:CurrencyCode"/>
+
+                <xs:element name="paymentMethod"
+                            type="tns:PaymentMethod"/>
+
+                <!-- Informations d'approbation du paiement en personne -->
+                <xs:element name="approvedBy"
+                            type="tns:NonEmptyString"
+                            minOccurs="0"/>
+
+                <xs:element name="approvalReference"
+                            type="tns:NonEmptyString"
+                            minOccurs="0"/>
+
+                <!-- Référence de la tentative en ligne précédente -->
+                <xs:element name="previousPaymentId"
+                            type="tns:NonEmptyString"
+                            minOccurs="0"/>
+
+                <xs:element name="fallbackReason"
+                            type="tns:InPersonFallbackReason"
+                            minOccurs="0"/>
+
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="InitiatePaymentResponse">
+        <xs:complexType>
+            <xs:sequence>
+
+                <xs:element name="paymentId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="reservationId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="status"
+                            type="tns:PaymentStatus"/>
+
+                <xs:element name="message"
+                            type="xs:string"/>
+
+                <xs:element name="createdAt"
+                            type="xs:dateTime"/>
+
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+
+    <!-- ============================= -->
+    <!-- CONSULTER LE STATUT            -->
+    <!-- ============================= -->
+
+    <xs:element name="GetPaymentStatusRequest">
+        <xs:complexType>
+            <xs:choice>
+
+                <xs:element name="paymentId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="idempotencyKey"
+                            type="tns:NonEmptyString"/>
+
+            </xs:choice>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="GetPaymentStatusResponse">
+        <xs:complexType>
+            <xs:sequence>
+
+                <xs:element name="paymentId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="reservationId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="status"
+                            type="tns:PaymentStatus"/>
+
+                <xs:element name="amount"
+                            type="tns:TndAmount"/>
+
+                <xs:element name="currency"
+                            type="tns:CurrencyCode"/>
+
+                <xs:element name="updatedAt"
+                            type="xs:dateTime"/>
+
+                <xs:element name="providerReference"
+                            type="xs:string"
+                            minOccurs="0"/>
+
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+
+    <!-- ============================= -->
+    <!-- OBTENIR UN REÇU                -->
+    <!-- ============================= -->
+
+    <xs:element name="GetReceiptRequest">
+        <xs:complexType>
+            <xs:sequence>
+
+                <xs:element name="paymentId"
+                            type="tns:NonEmptyString"/>
+
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="GetReceiptResponse">
+        <xs:complexType>
+            <xs:sequence>
+
+                <xs:element name="receiptNumber"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="paymentId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="reservationId"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="amount"
+                            type="tns:TndAmount"/>
+
+                <xs:element name="currency"
+                            type="tns:CurrencyCode"/>
+
+                <xs:element name="issuedAt"
+                            type="xs:dateTime"/>
+
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+
+    <!-- ============================= -->
+    <!-- DETAILS DES ERREURS SOAP      -->
+    <!-- ============================= -->
+
+    <xs:element name="PaymentFault">
+        <xs:complexType>
+            <xs:sequence>
+
+                <xs:element name="code"
+                            type="tns:PaymentFaultCode"/>
+
+                <xs:element name="message"
+                            type="tns:NonEmptyString"/>
+
+                <xs:element name="correlationId"
+                            type="tns:NonEmptyString"
+                            minOccurs="0"/>
+
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+</xs:schema>
