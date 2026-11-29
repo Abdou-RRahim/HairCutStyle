@@ -5,7 +5,7 @@ import com.haircutstyle.payment.exception.IdempotencyConflictException;
 import com.haircutstyle.payment.exception.PaymentNotFoundException;
 import com.haircutstyle.payment.exception.PaymentValidationException;
 import com.haircutstyle.payment.exception.ReceiptNotAvailableException;
-
+import com.haircutstyle.payment.model.InPersonFallbackReason;
 import com.haircutstyle.payment.model.Payment;
 import com.haircutstyle.payment.model.PaymentReceipt;
 import com.haircutstyle.payment.model.PaymentStatus;
@@ -229,14 +229,19 @@ public class PaymentService {
                 );
             }
 
-            if (command.fallbackReason()
-                    == com.haircutstyle.payment.model.InPersonFallbackReason.PROVIDER_UNAVAILABLE
-                    && previous.getStatus() != PaymentStatus.UNKNOWN) {
+           if (previous.getStatus() != PaymentStatus.FAILED) {
+                String message;
 
-                throw new PaymentValidationException(
-                        "La tentative précédente doit avoir un résultat incertain "
-                        + "lié à l'indisponibilité du fournisseur."
-                );
+                if (command.fallbackReason()
+                        == InPersonFallbackReason.ONLINE_PAYMENT_FAILED) {
+                    message = "La tentative précédente doit être un échec confirmé.";
+                } else {
+                    message = "Le résultat de la tentative précédente doit être "
+                            + "réconcilié et confirmé comme FAILED avant "
+                            + "tout paiement en personne.";
+                }
+
+                throw new PaymentValidationException(message);
             }
         }
 
