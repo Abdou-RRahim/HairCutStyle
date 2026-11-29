@@ -7,10 +7,14 @@ import org.springframework.stereotype.Component;
 
 import java.util.Locale;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class SimulatedPaymentProvider implements PaymentProvider {
 
+    private static final Logger log =
+        LoggerFactory.getLogger(SimulatedPaymentProvider.class);
     private final ProviderOutcome configuredOutcome;
 
     public SimulatedPaymentProvider(
@@ -28,7 +32,13 @@ public class SimulatedPaymentProvider implements PaymentProvider {
                     exception
             );
         }
+
+        log.info(
+        "PAYMENT SIMULATOR CONFIGURED OUTCOME: {}",
+        this.configuredOutcome);
     }
+
+    
 
     @Override
     public PaymentProviderResult process(Payment payment) {
