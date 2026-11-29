@@ -37,9 +37,6 @@ public class SimulatedPaymentProvider implements PaymentProvider {
         "PAYMENT SIMULATOR CONFIGURED OUTCOME: {}",
         this.configuredOutcome);
     }
-
-    
-
     @Override
     public PaymentProviderResult process(Payment payment) {
 
