@@ -1,0 +1,281 @@
+openapi: 3.1.0
+info:
+  title: HairCutStyle Reservation API
+  version: 1.0.0
+  description: >-
+    Contrat REST du Reservation Service HairCutStyle, établi à partir du
+    ReservationController, des DTO, du GlobalExceptionHandler et du
+    ReservationService inspectés dans le dépôt.
+    Les dates sont des LocalDateTime Java : elles représentent une date et
+    une heure locales sans décalage UTC.
+
+paths:
+  /api/v1/reservations:
+    post:
+      tags:
+        - Reservations
+      operationId: createReservation
+      summary: Créer une réservation
+      description: >-
+        Crée une réservation à partir d'une prestation existante. Le prix,
+        la devise et la durée sont obtenus auprès du Catalog Service ; ils ne
+        sont pas fournis par le client. La clé Idempotency-Key permet de
+        reconnaître les répétitions d'une même demande. Une même clé avec
+        des données différentes provoque un conflit HTTP 409.
+        La réponse HTTP 201 signifie que la ressource de réservation a été
+        créée ; son statut métier peut notamment être CONFIRMED,
+        PAYMENT_FAILED ou PAYMENT_UNKNOWN. PAYMENT_UNKNOWN ne signifie pas
+        que le paiement a réussi.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: >-
+            Clé d'idempotence obligatoire, non vide, limitée à 150 caractères
+            après suppression des espaces extérieurs.
+          schema:
+            type: string
+            minLength: 1
+          example: RESERVATION-CLIENT-20261210-001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+            example:
+              customerId: customer-001
+              serviceId: 12
+              stylistId: stylist-001
+              startTime: '2026-12-10T10:00:00'
+      responses:
+        '201':
+          description: Réservation créée ; consulter le champ status pour connaître son état métier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '400':
+          description: >-
+            Corps invalide, champ obligatoire manquant, clé d'idempotence
+            absente ou invalide, prestation inactive ou devise non acceptée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            Conflit d'idempotence ou créneau indisponible / précondition
+            Availability non satisfaite.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: >-
+            Échec d'intégration non classé avec Catalog ou autre erreur
+            d'intégration remontée. Les exceptions Payment interceptées par
+            ReservationService sont actuellement converties en statut métier
+            PAYMENT_UNKNOWN et renvoyées dans la réponse 201.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Availability indisponible ou délai gRPC dépassé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/reservations/{reservationId}:
+    get:
+      tags:
+        - Reservations
+      operationId: getReservationById
+      summary: Consulter une réservation par son identifiant
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          description: Identifiant de la réservation.
+          schema:
+            type: string
+          example: 2b4c6d8e-0123-4567-89ab-cdef01234567
+      responses:
+        '200':
+          description: Réservation trouvée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '404':
+          description: Réservation introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/reservations/customer/{customerId}:
+    get:
+      tags:
+        - Reservations
+      operationId: getReservationsByCustomer
+      summary: Lister les réservations d'un client
+      description: Renvoie une liste ordonnée des réservations du client, de la plus récente à la plus ancienne. Une liste vide est possible.
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          description: Identifiant du client.
+          schema:
+            type: string
+            minLength: 1
+          example: customer-001
+      responses:
+        '200':
+          description: Liste des réservations du client, éventuellement vide.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationResponse'
+        '400':
+          description: Identifiant client vide ou invalide.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    CreateReservationRequest:
+      type: object
+      required:
+        - customerId
+        - serviceId
+        - stylistId
+        - startTime
+      properties:
+        customerId:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Identifiant du client.
+          example: customer-001
+        serviceId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Identifiant de la prestation dans Catalog.
+          example: 12
+        stylistId:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Identifiant du coiffeur.
+          example: stylist-001
+        startTime:
+          type: string
+          description: >-
+            Date et heure locales futures au format ISO-8601 LocalDateTime,
+            sans décalage UTC, par exemple YYYY-MM-DDTHH:mm:ss.
+          example: '2026-12-10T10:00:00'
+
+    ReservationResponse:
+      type: object
+      required:
+        - id
+        - customerId
+        - serviceId
+        - stylistId
+        - startTime
+        - endTime
+        - amount
+        - currency
+        - status
+        - holdId
+        - paymentId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          description: Identifiant de la réservation généré par le service.
+          example: 2b4c6d8e-0123-4567-89ab-cdef01234567
+        customerId:
+          type: string
+          example: customer-001
+        serviceId:
+          type: integer
+          format: int64
+          example: 12
+        stylistId:
+          type: string
+          example: stylist-001
+        startTime:
+          type: string
+          description: Date et heure locales, sans décalage UTC.
+          example: '2026-12-10T10:00:00'
+        endTime:
+          type: string
+          description: Date et heure locales calculées à partir de la durée de la prestation Catalog.
+          example: '2026-12-10T10:45:00'
+        amount:
+          type: number
+          description: Montant déterminé à partir du prix retourné par Catalog.
+          example: 25.000
+        currency:
+          type: string
+          description: Devise actuellement acceptée par l'orchestration.
+          enum:
+            - TND
+          example: TND
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        holdId:
+          type:
+            - string
+            - 'null'
+          description: Identifiant du blocage Availability ; peut être nul si aucun blocage n'a été obtenu.
+          example: 8a2d7e10-1234-4567-89ab-cdef01234567
+        paymentId:
+          type:
+            - string
+            - 'null'
+          description: Identifiant Payment conservé par Reservation ; peut être nul selon le scénario de traitement.
+          example: 7b3e9f20-1234-4567-89ab-cdef01234567
+        createdAt:
+          type: string
+          description: Date et heure locales de création, sans décalage UTC.
+          example: '2026-12-01T09:30:00'
+        updatedAt:
+          type: string
+          description: Date et heure locales de dernière mise à jour, sans décalage UTC.
+          example: '2026-12-01T09:31:12'
+
+    ReservationStatus:
+      type: string
+      enum:
+        - PENDING_PAYMENT
+        - CONFIRMED
+        - PAYMENT_FAILED
+        - PAYMENT_UNKNOWN
+        - CANCELLED
+      description: État métier de la réservation.
+
+    ErrorResponse:
+      type: object
+      required:
+        - status
+        - error
+      properties:
+        status:
+          type: integer
+          description: Code HTTP numérique.
+          example: 409
+        error:
+          type: string
+          description: Message d'erreur fourni par le service.
+          example: Cette clé d'idempotence a déjà été utilisée pour une autre demande.
