@@ -117,7 +117,7 @@ public class ReservationService {
         );
 
         try {
-            reservationRepository.saveAndFlush(reservation);
+            reservation = reservationRepository.saveAndFlush(reservation);
         } catch (DataIntegrityViolationException exception) {
             Reservation concurrentRequest =
                     reservationRepository.findByIdempotencyKey(key)
@@ -172,7 +172,7 @@ public class ReservationService {
                 }
 
                 reservation.attachHold(hold.getHoldId());
-                reservationRepository.saveAndFlush(reservation);
+                reservation = reservationRepository.saveAndFlush(reservation);
 
             } catch (AvailabilityIntegrationException exception) {
                 if (isDefinitiveAvailabilityFailure(exception)) {
@@ -192,7 +192,7 @@ public class ReservationService {
             );
         } catch (PaymentIntegrationException exception) {
             reservation.markPaymentUnknown(null);
-            reservationRepository.saveAndFlush(reservation);
+            reservation = reservationRepository.saveAndFlush(reservation);
             return toResponse(reservation);
         }
 
@@ -228,7 +228,7 @@ public class ReservationService {
             default -> reservation.markPaymentUnknown(paymentId);
         }
 
-        reservationRepository.saveAndFlush(reservation);
+        reservation = reservationRepository.saveAndFlush(reservation);
         return toResponse(reservation);
     }
 
