@@ -9,6 +9,7 @@ import com.haircutstyle.reservation.client.PaymentIntegrationException;
 import com.haircutstyle.reservation.client.PaymentSoapClient;
 import com.haircutstyle.reservation.client.soap.contract.InitiatePaymentResponse;
 import com.haircutstyle.reservation.dto.CreateReservationRequest;
+import com.haircutstyle.reservation.dto.AvailableSlotResponse;
 import com.haircutstyle.reservation.dto.ReservationResponse;
 import com.haircutstyle.reservation.exception.IdempotencyConflictException;
 import com.haircutstyle.reservation.exception.ReservationNotFoundException;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -67,6 +69,53 @@ public class ReservationService {
                 .findByCustomerIdOrderByCreatedAtDesc(customerId.trim())
                 .stream()
                 .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AvailableSlotResponse> getAvailableSlots(
+            Long serviceId,
+            String stylistId,
+            LocalDate date) {
+
+        if (serviceId == null || serviceId <= 0) {
+            throw new IllegalArgumentException(
+                    "L'identifiant de la prestation doit être positif."
+            );
+        }
+
+        if (stylistId == null || stylistId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "L'identifiant du coiffeur est obligatoire."
+            );
+        }
+
+        if (stylistId.trim().length() > 100) {
+            throw new IllegalArgumentException(
+                    "L'identifiant du coiffeur ne doit pas dépasser 100 caractères."
+            );
+        }
+
+        if (date == null) {
+            throw new IllegalArgumentException(
+                    "La date de réservation est obligatoire."
+            );
+        }
+
+        CatalogServiceResponse offering = catalogClient.getService(serviceId);
+        validateOffering(offering);
+
+        return availabilityClient.getAvailableSlots(
+                        stylistId.trim(),
+                        date,
+                        offering.durationMinutes()
+                )
+                .stream()
+                .map(slot -> new AvailableSlotResponse(
+                        slot.getStylistId(),
+                        LocalDateTime.parse(slot.getStartTime()),
+                        LocalDateTime.parse(slot.getEndTime())
+                ))
                 .toList();
     }
 
@@ -223,7 +272,7 @@ public class ReservationService {
                         reservation.getId(),
                         "Paiement échoué"
                 );
-                reservation.markPaymentFailed();
+                reservation.markPaymentFailed( paymentId );
             }
             default -> reservation.markPaymentUnknown(paymentId);
         }

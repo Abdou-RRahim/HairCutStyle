@@ -1,50 +1,10 @@
-
-# ==============================
-# JAVA / MAVEN
-# ==============================
-
+.env
 **/target/
-**/build/
-**/*.class
-
-# ==============================
-# BASES DE DONNEES LOCALES H2
-# ==============================
-
 **/data/
 **/*.mv.db
 **/*.trace.db
-**/*.lock.db
+frontend/node_modules/
+frontend/.next/
 
-# ==============================
-# FICHIERS SENSIBLES
-# ==============================
-
-**/.env
-**/.env.*
-!**/.env.example
-
-**/application-local.properties
-**/*secret*
-**/*credentials*
-
-# ==============================
-# JOURNAUX
-# ==============================
-
-**/*.log
-
-# ==============================
-# ENVIRONNEMENT DE DEVELOPPEMENT
-# ==============================
-
-**/.idea/
-**/.vscode/
-
-# ==============================
-# SYSTEME
-# ==============================
-
-.DS_Store
-Thumbs.db
-desktop.ini
+# Generated diagnostic logs
+**/jaxb-error.log

@@ -44,6 +44,7 @@ public class ServiceOfferingService {
         serviceOffering.setPrice(request.price());
         serviceOffering.setCurrency(request.currency());
         serviceOffering.setDurationMinutes(request.durationMinutes());
+        serviceOffering.setImageUrl(request.imageUrl());
 
         // Si active n'est pas fourni, la prestation est active par défaut.
         serviceOffering.setActive(
@@ -72,6 +73,11 @@ public class ServiceOfferingService {
         // Si active est absent, conserver la valeur actuelle.
         if (request.active() != null) {
             existing.setActive(request.active());
+        }
+
+        // Les clients existants peuvent ne pas encore envoyer imageUrl.
+        if (request.imageUrl() != null) {
+            existing.setImageUrl(request.imageUrl());
         }
 
         ServiceOffering updated = repository.save(existing);
@@ -108,7 +114,8 @@ public class ServiceOfferingService {
                 serviceOffering.getPrice(),
                 serviceOffering.getCurrency(),
                 serviceOffering.getDurationMinutes(),
-                serviceOffering.isActive()
+                serviceOffering.isActive(),
+                serviceOffering.getImageUrl()
         );
     }
 }

@@ -134,10 +134,11 @@ public class AvailabilityManager {
         LocalDateTime lastPossibleStart =
             LocalDateTime.of(date, closingTime)
                 .minusMinutes(durationMinutes);
+        LocalDateTime now = LocalDateTime.now();
 
         while (!candidate.isAfter(lastPossibleStart)) {
 
-            if (isAvailableAt(
+            if (candidate.isAfter(now) && isAvailableAt(
                     stylistId,
                     candidate,
                     durationMinutes)) {

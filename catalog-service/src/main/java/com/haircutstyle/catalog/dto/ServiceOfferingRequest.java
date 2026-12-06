@@ -31,6 +31,8 @@ public record ServiceOfferingRequest(
         @Positive(message = "La durée doit être positive")
         Integer durationMinutes,
 
-        Boolean active
+        Boolean active,
+
+        String imageUrl
 ) {
 }

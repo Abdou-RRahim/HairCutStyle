@@ -1,0 +1,121 @@
+services:
+  catalog-service:
+    build:
+      context: ./catalog-service
+    environment:
+      SERVER_PORT: 8080
+      CATALOG_SEED_DEMO_DATA: ${CATALOG_SEED_DEMO_DATA:-true}
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/catalogdb;DB_CLOSE_ON_EXIT=FALSE
+    ports:
+      - "${CATALOG_PORT:-8080}:8080"
+    volumes:
+      - catalog-data:/app/data
+    networks:
+      - haircutstyle-network
+    restart: unless-stopped
+
+  availability-service:
+    build:
+      context: ./availability-service
+    environment:
+      SERVER_PORT: 8083
+      SPRING_GRPC_SERVER_PORT: 9090
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/availabilitydb;DB_CLOSE_ON_EXIT=FALSE
+    ports:
+      - "${AVAILABILITY_GRPC_PORT:-9090}:9090"
+    volumes:
+      - availability-data:/app/data
+    networks:
+      - haircutstyle-network
+    restart: unless-stopped
+
+  payment-service:
+    build:
+      context: ./payment-service
+    environment:
+      SERVER_PORT: 8084
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/paymentdb;DB_CLOSE_ON_EXIT=FALSE
+      PAYMENT_SIMULATOR_OUTCOME: ${PAYMENT_SIMULATOR_OUTCOME:-SUCCEEDED}
+    ports:
+      - "${PAYMENT_PORT:-8084}:8084"
+    volumes:
+      - payment-data:/app/data
+    networks:
+      - haircutstyle-network
+    restart: unless-stopped
+
+  reservation-service:
+    build:
+      context: ./reservation-service
+    environment:
+      SERVER_PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/reservationdb;DB_CLOSE_ON_EXIT=FALSE
+      CATALOG_SERVICE_URL: http://catalog-service:8080
+      AVAILABILITY_GRPC_TARGET: static://availability-service:9090
+      PAYMENT_SERVICE_URL: http://payment-service:8084/services
+    ports:
+      - "${RESERVATION_PORT:-8085}:8085"
+    volumes:
+      - reservation-data:/app/data
+    depends_on:
+      catalog-service:
+        condition: service_healthy
+      availability-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+    networks:
+      - haircutstyle-network
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+    environment:
+      SERVER_PORT: 8086
+      CATALOG_SERVICE_URL: http://catalog-service:8080
+      RESERVATION_SERVICE_URL: http://reservation-service:8085
+      PAYMENT_SERVICE_URL: http://payment-service:8084
+    ports:
+      - "${API_GATEWAY_PORT:-8086}:8086"
+    depends_on:
+      catalog-service:
+        condition: service_healthy
+      reservation-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+    networks:
+      - haircutstyle-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      API_GATEWAY_URL: http://api-gateway:8086
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - haircutstyle-network
+    restart: unless-stopped
+
+networks:
+  haircutstyle-network:
+    name: haircutstyle-network
+    driver: bridge
+
+volumes:
+  catalog-data:
+    name: haircutstyle-catalog-data
+  availability-data:
+    name: haircutstyle-availability-data
+  reservation-data:
+    name: haircutstyle-reservation-data
+  payment-data:
+    name: haircutstyle-payment-data
