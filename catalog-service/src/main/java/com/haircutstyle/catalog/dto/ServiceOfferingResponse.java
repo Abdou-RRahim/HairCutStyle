@@ -11,6 +11,7 @@ public record ServiceOfferingResponse(
         BigDecimal price,
         String currency,
         Integer durationMinutes,
-        boolean active
+        boolean active,
+        String imageUrl
 ) {
 }

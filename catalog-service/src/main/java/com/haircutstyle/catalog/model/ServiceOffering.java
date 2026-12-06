@@ -46,6 +46,9 @@ public class ServiceOffering {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(length = 255)
+    private String imageUrl;
+
     public ServiceOffering() {
     }
 
@@ -111,5 +114,13 @@ public class ServiceOffering {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 }

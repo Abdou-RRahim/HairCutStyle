@@ -113,9 +113,14 @@ public Reservation(
         touch();
     }
 
+    public void markPaymentFailed(String paymentId) {
+    this.paymentId = paymentId;
+    this.status = ReservationStatus.PAYMENT_FAILED;
+    touch();
+    }
+
     public void markPaymentFailed() {
-        this.status = ReservationStatus.PAYMENT_FAILED;
-        touch();
+        markPaymentFailed(this.paymentId);
     }
 
     public void markPaymentUnknown(String paymentId) {

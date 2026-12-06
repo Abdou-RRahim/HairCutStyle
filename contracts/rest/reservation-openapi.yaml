@@ -4,12 +4,77 @@ info:
   version: 1.0.0
   description: >-
     Contrat REST du Reservation Service HairCutStyle, établi à partir du
-    ReservationController, des DTO, du GlobalExceptionHandler et du
-    ReservationService inspectés dans le dépôt.
+    ReservationController, AvailabilityController, des DTO, du
+    GlobalExceptionHandler et du ReservationService inspectés dans le dépôt.
     Les dates sont des LocalDateTime Java : elles représentent une date et
     une heure locales sans décalage UTC.
 
 paths:
+  /api/v1/availability/slots:
+    get:
+      tags:
+        - Availability
+      operationId: getAvailableSlots
+      summary: Lister les créneaux disponibles
+      description: >-
+        Récupère la durée officielle de la prestation auprès de Catalog,
+        puis relaie la recherche de créneaux vers Availability en gRPC.
+        Les heures sont des LocalDateTime sans décalage UTC.
+      parameters:
+        - name: serviceId
+          in: query
+          required: true
+          description: Identifiant de la prestation dans Catalog.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          example: 12
+        - name: stylistId
+          in: query
+          required: true
+          description: Identifiant du coiffeur.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+          example: stylist-001
+        - name: date
+          in: query
+          required: true
+          description: Date locale recherchée au format YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+          example: '2026-12-10'
+      responses:
+        '200':
+          description: Créneaux disponibles pour la prestation et le coiffeur demandés.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailableSlotResponse'
+        '400':
+          description: Identifiant de prestation invalide, prestation inactive ou paramètres invalides.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Erreur d'intégration avec Catalog ou erreur gRPC non classée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Availability indisponible ou délai gRPC dépassé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/v1/reservations:
     post:
       tags:
@@ -150,6 +215,25 @@ paths:
 
 components:
   schemas:
+    AvailableSlotResponse:
+      type: object
+      required:
+        - stylistId
+        - startTime
+        - endTime
+      properties:
+        stylistId:
+          type: string
+          example: stylist-001
+        startTime:
+          type: string
+          description: Heure locale du début du créneau, sans décalage UTC.
+          example: '2026-12-10T10:00:00'
+        endTime:
+          type: string
+          description: Heure locale de fin calculée avec la durée de la prestation.
+          example: '2026-12-10T10:45:00'
+
     CreateReservationRequest:
       type: object
       required:
